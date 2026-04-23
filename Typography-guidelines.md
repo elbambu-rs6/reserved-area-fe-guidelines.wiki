@@ -4,7 +4,7 @@ This folder contains the shared typography primitives for the product.
 
 Using these primitives is mandatory to stay aligned with the Global Design System:
 
-https://www.figma.com/design/AaT6MvmrhxgPLQjWt1qGDj/%F0%9F%96%A5%EF%B8%8F-DS-WEB-GLOBAL?node-id=8101-51743&p=f&m=dev
+https://www.figma.com/design/AaT6MvmrhxgPLQjWt1qGDj/%F0%9F%96%A5%EF%B8%8F-DS-WEB-GLOBAL?node-id=8424-289495&p=f&m=dev
 
 ## Why this is required
 
