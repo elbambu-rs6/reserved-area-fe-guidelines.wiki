@@ -10,7 +10,7 @@ Related examples:
 
 - Query modules with schema + transform
 - Query modules with schema only
-- Mutation modules using `useMutation` and `Result`
+- RTK Query mutations with schema validation
 
 ## Architecture overview
 
@@ -23,9 +23,9 @@ A service is usually composed of:
    - injects endpoints with RTK Query (`api.injectEndpoints`)
    - wires request config, schema validation, and optional transformers
    - exports generated hooks
-3. **Optional mutation modules**
-   - for flows that use custom fetch + domain error mapping
-   - expose `use...Mutation` hook from `utils/hooks/query/use-mutation`
+3. **Mutations in RTK Query**
+  - define mutations in the same `injectEndpoints` service index
+  - export generated `use...Mutation` hooks from `enhancedApi`
 
 ## 1) Endpoint module structure (query)
 
@@ -156,66 +156,33 @@ Seen in responsible-gaming examples:
 - `betingLimitReachedLabel`, `showBettingChart`, removal flags (`get-gambling-loss-limitation-details.ts`)
 - active/permanent/revoke period flags (`get-self-exclusion.ts`)
 
-## 4) Mutation module structure (custom)
+## 4) Mutation structure (RTK Query)
 
-When implementing non-RTK custom mutation flows, follow the structure used in `post-loss-limitation.ts`.
-
-Recommended sections:
-
-1. `/* types */`
-   - payload schema (`post...PayloadSchema`)
-   - response schema (`post...ResponseSchema`)
-   - request/response/result types
-2. `/* config */`
-   - endpoint constant
-   - `makePost...ApiConfig(payload)` returning `ReduxSelector<RequestApiDataIfNecessaryPayload>`
-3. `/* fetcher */`
-   - API call with `apiRequest.request`
-   - map success/error to `Ok/Err` result
-4. `/* hooks */`
-   - expose `usePost...Mutation` using `useMutation(endpoint, { fn })`
+Define mutations inside the same `injectEndpoints` block and validate payload/response with zod-backed schemas.
 
 Pattern:
 
 ```ts
-const postFeatureEndpoint = '/feature/v1/action';
-
-export function makePostFeatureApiConfig(
-  payload: PostFeatureRequest,
-): ReduxSelector<RequestApiDataIfNecessaryPayload> {
-  return (state) => ({
-    resourceId: postFeatureEndpoint,
-    requestConfig: makeSelectAuthApiConfig({
-      url: postFeatureEndpoint,
+postFeature: build.mutation<PostFeatureResponse, PostFeatureRequest>({
+  query: (payload) =>
+    makeSelectAuthApiConfigWithStore({
+      url: '/feature/v1/action',
       method: 'POST',
       enrichRequestData: false,
       data: { requestObject: payload },
-    })(state),
-    skipDefaultServerErrorHandling: true,
-    successSchemaValidator: postFeatureResponseSchema,
-  });
-}
+    }),
+  rawResponseSchema: postFeatureResponseSchema,
+  transformResponse: transformPostFeatureResponse,
+}),
+```
 
-const postFeatureFetcher = async (
-  payload: PostFeatureRequest,
-): Promise<PostFeatureServiceResponse> => {
-  try {
-    const apiConfig = makePostFeatureApiConfig(payload)(
-      withCurrentStore((store) => store.getState()),
-    );
+Export pattern:
 
-    const response = await apiRequest.request<PostFeatureIResponse>(
-      apiConfig.requestConfig,
-    );
-
-    return Ok(response.data);
-  } catch {
-    return Err({ type: 'UNKNOWN' });
-  }
-};
-
-export const usePostFeatureMutation = () =>
-  useMutation(postFeatureEndpoint, { fn: postFeatureFetcher });
+```ts
+export const {
+  useFeatureXQuery,
+  usePostFeatureMutation,
+} = enhancedApi;
 ```
 
 ## 5) Naming conventions
@@ -228,7 +195,7 @@ export const usePostFeatureMutation = () =>
 - Transformer: `transform<Feature>Response`
 - Hook names:
   - RTK Query: `use<Feature>Query`
-  - custom mutation: `usePost<Feature>Mutation`
+  - RTK mutation: `usePost<Feature>Mutation`
 
 ## 6) Implementation checklist for a new service
 
@@ -236,8 +203,8 @@ export const usePostFeatureMutation = () =>
 2. Infer and export request/response types from schemas.
 3. Add transformer if response needs normalization/derived values.
 4. Add endpoint to service index with `query`, schema, and transform if needed.
-5. Export generated hooks from index.
-6. For custom mutations, create config + fetcher + result mapping + mutation hook.
+5. Add mutations to the same service index when write operations are needed.
+6. Export generated hooks from index.
 7. Keep endpoint URLs in constants and avoid hardcoded values in multiple places.
 8. Keep domain logic in transformer/hooks, not inside view components.
 
@@ -251,5 +218,4 @@ export const usePostFeatureMutation = () =>
 - `src/services/responsible-gaming-ms/get-loss-limitation-types.ts`
 - `src/services/responsible-gaming-ms/get-self-exclusion-types.ts`
 - `src/services/responsible-gaming-ms/get-self-exclusion.ts`
-- `src/services/responsible-gaming-ms/post-loss-limitation.ts`
 - `src/services/api/api.rtk.ts`
