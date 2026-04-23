@@ -8,7 +8,7 @@ Use it as the default building block for spacing, sizing, positioning, and flex 
 
 If the need is layout, spacing, alignment, border, background, or positioning, start with `Box`.
 If you notice repeated combinations, extract a component that extends `Box`.
-Only use dedicated styled components for complex css where duing it with `Box` would be tedious and ruin readability
+Only use dedicated styled components for complex css where doing it with `Box` would be tedious and ruin readability
 
 ## Why
 
