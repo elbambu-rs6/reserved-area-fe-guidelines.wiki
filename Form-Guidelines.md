@@ -18,7 +18,46 @@ Keep form logic predictable and colocated:
 4. implement submit behavior
 5. expose Formik context helper
 
-## Recommended hook structure
+Default approach: start simple.
+
+- Inline `initialValues` and `validateForm` when rules are straightforward.
+- Extract `compute...` helpers only when logic becomes dynamic/country-dependent or needs cross-field orchestration.
+
+## Simple hook structure (default)
+
+Use this for common forms where values and validation are mostly static.
+
+```ts
+const baseSchema = z.object({
+  amount: z.number().min(0, 'error.required'),
+  method: requiredField,
+  bonusCode: z.string().optional(),
+});
+
+type MyForm = Partial<z.infer<typeof baseSchema>>;
+
+export function useMyForm() {
+  const handleSubmit = async (formValues: MyForm) => {
+    // mutation or navigation
+  };
+
+  return {
+    initialValues: {
+      amount: -1,
+      method: undefined,
+      bonusCode: '',
+    },
+    handleSubmit,
+    validateForm: toFormikValidationSchema(baseSchema),
+  };
+}
+
+export const useMyFormContext = () => useFormikContext<MyForm>();
+```
+
+## Computed hook structure (for complex cases)
+
+Use this when initial values or validation depend on API data, route state, country rules, or cross-field checks.
 
 ```ts
 const baseSchema = z.object({
@@ -58,6 +97,15 @@ export function useMyForm() {
 export const useMyFormContext = () => useFormikContext<MyForm>();
 ```
 
+## Simple vs computed
+
+- Choose simple when values/constraints are static and local to the form.
+- Choose computed when you need:
+  - backend-driven limits
+  - route/store-driven defaults
+  - country/vendor branching
+  - complex cross-field validation
+
 ## Patterns seen in real hooks
 
 ### 1) Dynamic initial values
@@ -81,6 +129,20 @@ Used in:
 - `use-set-self-exclusion-form.ts`: country-specific period constraints.
 - `use-betting-limits-form.ts`: cross-field constraints (daily/weekly/monthly relationships).
 - `use-recharge-form.ts`: dynamic min/max based on selected method and backend limits.
+
+Simple variant (no compute helper):
+
+```ts
+const validateForm = toFormikValidationSchema(
+  baseSchema.superRefine((values, ctx) => {
+    const issueAmountError = createIssuer(ctx, 'amount');
+
+    if (values.amount < 0) {
+      issueAmountError('error.required');
+    }
+  }),
+);
+```
 
 ### 3) Country- and feature-specific branches
 
@@ -117,6 +179,43 @@ export const useMyFormContext = () => useFormikContext<MyForm>();
 ```
 
 This avoids duplicated type annotations across nested form components.
+
+## Quick examples
+
+### A) Simple form example (inline)
+
+```ts
+export function useSimpleBonusForm(submitForm: (values: BonusForm) => void) {
+  return {
+    initialValues: {
+      code: '',
+      accepted: false,
+    },
+    handleSubmit: async (values: BonusForm) => submitForm(values),
+    validateForm: toFormikValidationSchema(baseSchema),
+  };
+}
+```
+
+### B) Complex form example (computed)
+
+```ts
+const computeInitialValues = (search: SearchState): RechargeForm => ({
+  amount: search.amount || -1,
+  method: search.method,
+  bonusCode: search.promoCode || '',
+});
+
+const computeValidationSchema = (maxAmount: number) =>
+  toFormikValidationSchema(
+    baseSchema.superRefine((values, ctx) => {
+      const issueAmountError = createIssuer(ctx, 'amount');
+      if (values.amount > maxAmount) {
+        issueAmountError(`error.number.betweenMinMax.0.${maxAmount}`);
+      }
+    }),
+  );
+```
 
 ## Conventions
 
