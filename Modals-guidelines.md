@@ -96,15 +96,14 @@ Import and render the loadable version, not the raw component, when the modal is
 import AccountSuspendedDialog from 'pages/profile/components/account-suspended-dialog/account-suspended-dialog.loadable';
 
 
-  const [isAccountSuspendedVisible, setIsAccountSuspendedVisible] =
-    useAccountSuspendedDialog();
+const [isAccountSuspendedVisible, setIsAccountSuspendedVisible] = useAccountSuspendedDialog();
 
 
-       {isAccountSuspendedVisible && (
-          <AccountSuspendedDialogLoadable
-            onClose={() => setIsAccountSuspendedVisible(false)}
-          />
-        )}
+{isAccountSuspendedVisible && (
+  <AccountSuspendedDialogLoadable
+    onClose={() => setIsAccountSuspendedVisible(false)}
+  />
+)}
 ```
 
 ## Naming convention
