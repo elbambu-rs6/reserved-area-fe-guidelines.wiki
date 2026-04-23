@@ -104,4 +104,20 @@ type Props = TableProps & Omit<BoxProps, 'color'>;
 
 Reference: `src/components/Table/Table.component.tsx`
 
+### 5) Responsive props directly on Box
 
+For most responsive layout changes, prefer responsive object props on `Box`.
+
+```tsx
+<Box
+  display={'flex'}
+  flexDirection={{ _: 'column', lg: 'row' }}
+  alignItems={{ _: 'flex-start', lg: 'center' }}
+  gap={{ _: '8px', lg: '16px' }}
+  width={{ _: '100%',md:'50%', lg: 'auto' }}
+>
+  ...
+</Box>
+```
+
+Real usage pattern (responsive object props): `width={{ _: '100%', lg: '150px' }}`
