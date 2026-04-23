@@ -4,6 +4,12 @@
 
 Use it as the default building block for spacing, sizing, positioning, and flex alignment before creating new wrappers. Most layout use cases should start from `Box`.
 
+## Rule of thumb
+
+If the need is layout, spacing, alignment, border, background, or positioning, start with `Box`.
+If you notice repeated combinations, extract a component that extends `Box`.
+Only use dedicated styled components for complex css where duing it with `Box` would be tedious and ruin readability
+
 ## Why
 
 - Single API for common layout concerns (instead of ad-hoc styled divs).
@@ -98,7 +104,4 @@ type Props = TableProps & Omit<BoxProps, 'color'>;
 
 Reference: `src/components/Table/Table.component.tsx`
 
-## Rule of thumb
 
-If the need is layout, spacing, alignment, border, background, or positioning, start with `Box`.
-If you notice repeated combinations, extract a component that extends `Box`.
